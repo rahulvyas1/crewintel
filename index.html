@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CrewIntel — How Crew Planning Actually Works</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090a;
+      --bg-elevated: #0f1113;
+      --bg-card: #141619;
+      --border: #1e2126;
+      --border-hover: #2a2e35;
+      --text: #e8eaed;
+      --text-secondary: #8b949e;
+      --text-muted: #5c656f;
+      --accent: #ff6b35;
+      --accent-dim: #ff6b3520;
+      --accent-glow: #ff6b3540;
+      --success: #3ddc84;
+      --success-dim: #3ddc8420;
+      --warning: #ffb800;
+      --warning-dim: #ffb80020;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(8,9,10,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #ff8255;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-elevated);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 160px 0 100px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 100px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 28px;
+    }
+
+    .hero-tag .pulse {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 800px;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 48px;
+      margin-top: 80px;
+      padding-top: 40px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1.75rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Sections */
+    section { padding: 100px 0; }
+
+    .section-header {
+      margin-bottom: 56px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .section-header p {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+    }
+
+    /* What is CrewIntel */
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .about-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .about-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .about-card-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 20px;
+    }
+
+    .about-card h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .about-card p {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Studies */
+    .studies-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .study-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .study-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .study-card.skeleton {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .study-card-header {
+      padding: 24px 24px 0;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .tag-inprogress {
+      background: var(--warning-dim);
+      color: var(--warning);
+      border: 1px solid var(--warning-dim);
+    }
+
+    .tag-soon {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .tag-research {
+      background: var(--success-dim);
+      color: var(--success);
+      border: 1px solid var(--success-dim);
+    }
+
+    .study-card-body {
+      padding: 0 24px;
+      flex: 1;
+    }
+
+    .study-card-body h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .study-card-body p {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .study-card-footer {
+      padding: 20px 24px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .study-meta {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .skeleton-bar {
+      height: 8px;
+      background: var(--bg-elevated);
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .skeleton-bar.short { width: 60%; }
+    .skeleton-bar.medium { width: 80%; }
+    .skeleton-bar.long { width: 100%; }
+
+    .skeleton-circle {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      margin-bottom: 16px;
+    }
+
+    /* CTA Section */
+    .cta-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 80px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-section::before {
+      content: '';
+      position: absolute;
+      top: -100px; left: 50%;
+      transform: translateX(-50%);
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-section h2 {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .cta-section p {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      max-width: 480px;
+      margin: 0 auto 32px;
+      position: relative;
+    }
+
+    .email-form {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      max-width: 440px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .email-form input {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .email-form input:focus {
+      border-color: var(--accent);
+    }
+
+    .email-form input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 60px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-left {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .footer-right {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-right a {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-right a:hover { color: var(--text); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero { padding: 120px 0 60px; }
+      .hero-stats { flex-direction: column; gap: 24px; }
+      .about-grid, .studies-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .cta-section { padding: 60px 24px; }
+      .email-form { flex-direction: column; }
+      .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <div class="nav-inner">
+        <a href="#" class="logo">
+          <div class="logo-icon">🔬</div>
+          CrewIntel
+        </a>
+        <div class="nav-links">
+          <a href="#studies">Studies</a>
+          <a href="#about">About</a>
+          <a href="#join">Get Notified</a>
+          <a href="#join" class="btn btn-primary">Join the Research</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-tag">
+        <span class="pulse"></span>
+        Field Research for Project-Based Industries
+      </div>
+      <h1>
+        Nobody's mapped how crew planning <span>actually</span> works.
+        <br>We're fixing that.
+      </h1>
+      <p class="hero-sub">
+        Deep-dive studies on the workflows, tools, and breakdowns behind crew coordination — built from real interviews with the folks doing the work.
+      </p>
+      <div class="hero-cta">
+        <a href="#join" class="btn btn-primary">Get Early Access</a>
+        <a href="#studies" class="btn btn-ghost">See Current Studies</a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-value">0</span>
+          <span class="stat-label">Studies Published</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">0</span>
+          <span class="stat-label">Coordinators Interviewed</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">100%</span>
+          <span class="stat-label">Free, Always</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="container">
+      <div class="section-header">
+        <h2>Here's the thing — most crew knowledge lives in people's heads.</h2>
+        <p>We talk to coordinators, supers, and travel ops folks. Then we map what we learn so the whole industry gets sharper.</p>
+      </div>
+      <div class="about-grid">
+        <div class="about-card">
+          <div class="about-card-icon">🎯</div>
+          <h3>Real Interviews, Real Workflows</h3>
+          <p>No desk research. We talk to the people planning crews today — on calls or through forms. Anonymized, aggregated, and actually useful.</p>
+        </div>
+        <div class="about-card">
+          <div class="about-card-icon">📊</div>
+          <h3>Benchmark Your Operation</h3>
+          <p>Participants get a private report showing how their planning process stacks up against the industry — plus actionable ways to tighten things up.</p>
+        </div>
+        <div class="about-card">
+          <div class="about-card-icon">🔗</div>
+          <h3>Free, Forever</h3>
+          <p>Studies don't cost a dime. No paywall, no gated nonsense. If you contribute, you get early access and lifetime access. That's the deal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="studies" style="background: var(--bg-elevated);">
+    <div class="container">
+      <div class="section-header">
+        <h2>Current Research</h2>
+        <p>Here's what we're digging into right now. Jump in if you want to contribute — or check back when a study goes live.</p>
+      </div>
+      <div class="studies-grid">
+
+        <!-- Active Study -->
+        <div class="study-card">
+          <div class="study-card-header">
+            <span class="tag tag-inprogress">In Progress</span>
+            <span class="tag tag-research">Recruiting</span>
+          </div>
+          <div class="study-card-body">
+            <h3>The Project Coordination Process</h3>
+            <p>How a project goes from award to mobilization. When crew planning starts, who owns the schedule, what tools get used, and where everything falls apart.</p>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">ETA: June 2026</span>
+            <a href="#join" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.8125rem;">Contribute</a>
+          </div>
+        </div>
+
+        <!-- Skeleton 1 -->
+        <div class="study-card skeleton">
+          <div class="study-card-header">
+            <span class="tag tag-soon">Coming Soon</span>
+          </div>
+          <div class="study-card-body">
+            <div class="skeleton-bar short"></div>
+            <div class="skeleton-bar medium"></div>
+            <div class="skeleton-bar long"></div>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">Q3 2026</span>
+          </div>
+        </div>
+
+        <!-- Skeleton 2 -->
+        <div class="study-card skeleton">
+          <div class="study-card-header">
+            <span class="tag tag-soon">Coming Soon</span>
+          </div>
+          <div class="study-card-body">
+            <div class="skeleton-bar short"></div>
+            <div class="skeleton-bar medium"></div>
+            <div class="skeleton-bar long"></div>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">Q4 2026</span>
+          </div>
+        </div>
+
+        <!-- Skeleton 3 -->
+        <div class="study-card skeleton">
+          <div class="study-card-header">
+            <span class="tag tag-soon">Coming Soon</span>
+          </div>
+          <div class="study-card-body">
+            <div class="skeleton-bar short"></div>
+            <div class="skeleton-bar medium"></div>
+            <div class="skeleton-bar long"></div>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">Q1 2027</span>
+          </div>
+        </div>
+
+        <!-- Skeleton 4 -->
+        <div class="study-card skeleton">
+          <div class="study-card-header">
+            <span class="tag tag-soon">Coming Soon</span>
+          </div>
+          <div class="study-card-body">
+            <div class="skeleton-bar short"></div>
+            <div class="skeleton-bar medium"></div>
+            <div class="skeleton-bar long"></div>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">Q1 2027</span>
+          </div>
+        </div>
+
+        <!-- Skeleton 5 -->
+        <div class="study-card skeleton">
+          <div class="study-card-header">
+            <span class="tag tag-soon">Coming Soon</span>
+          </div>
+          <div class="study-card-body">
+            <div class="skeleton-bar short"></div>
+            <div class="skeleton-bar medium"></div>
+            <div class="skeleton-bar long"></div>
+          </div>
+          <div class="study-card-footer">
+            <span class="study-meta">Q2 2027</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="join">
+    <div class="container">
+      <div class="cta-section">
+        <h2>Want in on the first study?</h2>
+        <p>Drop your email and we'll send you the report two weeks before it goes public — plus first dibs on every study after that.</p>
+        <form class="email-form" onsubmit="event.preventDefault(); alert('Thanks! We\'ll be in touch when the first study drops.');">
+          <input type="email" placeholder="you@company.com" required>
+          <button type="submit" class="btn btn-primary">Notify Me</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          © 2026 CrewIntel. Built in Alberta, researched everywhere crews go.
+        </div>
+        <div class="footer-right">
+          <a href="#">LinkedIn</a>
+          <a href="#">Contact</a>
+          <a href="#">Privacy</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
